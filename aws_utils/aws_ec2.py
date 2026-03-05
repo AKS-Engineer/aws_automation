@@ -33,13 +33,41 @@ def tag_resource(resource_id, name):
 
 
 # -----------------------------
-# Resolve Ubuntu 24.04 AMI via SSM Parameter Store
+# Dynamic Ubuntu AMI Resolver (24.04 -> noble)
 # -----------------------------
-def resolve_ami():
-    response = ssm.get_parameter(
-        Name="/aws/service/canonical/ubuntu/server/24.04/stable/current/amd64/hvm/ebs-gp2/ami-id"
+def resolve_ami(version="24.04", storage="gp3"):
+    """
+    Dynamically resolves the correct Ubuntu AMI from SSM.
+    Maps Ubuntu version -> codename -> SSM path.
+    """
+
+    ubuntu_map = {
+        "24.04": "noble",
+        "22.04": "jammy",
+        "20.04": "focal"
+    }
+
+    if version not in ubuntu_map:
+        raise ValueError(f"Unsupported Ubuntu version: {version}")
+
+    codename = ubuntu_map[version]
+
+    parameter_name = (
+        f"/aws/service/canonical/ubuntu/server/{codename}/stable/current/"
+        f"amd64/hvm/ebs-{storage}/ami-id"
     )
-    return response["Parameter"]["Value"]
+
+    try:
+        response = ssm.get_parameter(Name=parameter_name)
+        return response["Parameter"]["Value"]
+
+    except ClientError as e:
+        if e.response["Error"]["Code"] == "ParameterNotFound":
+            raise RuntimeError(
+                f"AMI parameter not found in SSM: {parameter_name}\n"
+                f"Check if Canonical changed the path."
+            )
+        raise
 
 
 # -----------------------------
@@ -48,22 +76,18 @@ def resolve_ami():
 def create_instance(instance_type="t2.nano", name_prefix="My"):
     prefix = validate_prefix(name_prefix)
 
-    # Load SG state
     sg_state = load_state(SG_STATE_PATH)
     if "security_group" not in sg_state:
         raise RuntimeError("SG state not found. Cannot create EC2 instance.")
     sg_id = sg_state["security_group"]["sg_id"]
 
-    # Load VPC state to get subnet
     vpc_state = load_state(VPC_STATE_PATH)
     if "subnets" not in vpc_state or len(vpc_state["subnets"]) == 0:
         raise RuntimeError("No subnets found in VPC state.")
     subnet_id = vpc_state["subnets"][0]["subnet_id"]
 
-    # Resolve AMI
-    ami_id = resolve_ami()
+    ami_id = resolve_ami(version="24.04", storage="gp3")
 
-    # Launch instance
     response = ec2.run_instances(
         ImageId=ami_id,
         InstanceType=instance_type,
@@ -87,7 +111,6 @@ def create_instance(instance_type="t2.nano", name_prefix="My"):
 
     instance_id = response["Instances"][0]["InstanceId"]
 
-    # Save EC2 state
     state = {
         "ec2": {
             "instance_id": instance_id,

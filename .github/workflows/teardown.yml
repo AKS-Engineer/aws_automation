@@ -1,4 +1,4 @@
-name: Orchestrator Teardown
+name: Teardown - EC2, VPC
 
 on:
   workflow_dispatch:

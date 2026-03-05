@@ -1,4 +1,4 @@
-name: Orchestrator Create
+name: Create - VPC, EC2
 
 on:
   workflow_dispatch:

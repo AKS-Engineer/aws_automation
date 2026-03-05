@@ -3,6 +3,10 @@ name: Orchestrator Create
 on:
   workflow_dispatch:
 
+permissions:
+  id-token: write
+  contents: read
+
 jobs:
   create:
     runs-on: ubuntu-latest

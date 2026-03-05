@@ -1,0 +1,115 @@
+pip install boto3 botocore
+pip show boto3
+
+
+(venv) C:\vm\vdisk\python\python-projects>aws --version
+aws-cli/2.33.31 Python/3.13.11 Windows/11 exe/AMD64
+
+(venv) C:\vm\vdisk\python\python-projects>aws sts get-caller-identity
+{
+    "UserId": "AROAYYMOSXC5IEHMTBWVB:botocore-session-1772631617",
+    "Account": "602131314874",
+    "Arn": "arn:aws:sts::602131314874:assumed-role/AdminRole/botocore-session-1772631617"
+}
+
+
+(venv) C:\vm\vdisk\python\python-projects>
+
+
+mkdir aws-automation
+mkdir aws-automation\scripts
+mkdir aws-automation\aws_utils
+
+type NUL > aws-automation\aws_utils\__init__.py
+type NUL > aws-automation\scripts\aws-list-vpc.py
+type NUL > aws-automation\scripts\aws-create-vpc.py
+type NUL > aws-automation\scripts\aws-create-ec2.py
+type NUL > aws-automation\aws_utils\aws-vpc.py
+type NUL > aws-automation\aws_utils\aws-ec2.py
+type NUL > aws-automation\aws_utils\aws-cfn.py
+type NUL > aws-automation\aws_utils\aws-iam.py
+
+
+(venv) C:\vm\vdisk\python\python-projects>tree aws-automation /F
+Folder PATH listing for volume OS
+Volume serial number is 20AD-2790
+C:\VM\VDISK\PYTHON\PYTHON-PROJECTS\AWS-AUTOMATION
+│   notes.txt
+│
+├───aws_utils
+│       aws-cfn.py
+│       aws-ec2.py
+│       aws-iam.py
+│       aws-vpc.py
+│       __init__.py
+│
+└───scripts
+        aws-create-ec2.py
+        aws-create-vpc.py
+        aws-list-vpc.py
+
+
+(venv) C:\vm\vdisk\python\python-projects>
+
+python - << "EOF"
+import boto3
+session = boto3.Session()
+print("Profile:", session.profile_name)
+print("Region:", session.region_name)
+EOF
+
+
+python - << "EOF"
+import boto3
+sts = boto3.client("sts")
+print(sts.get_caller_identity())
+EOF
+
+
+(venv) C:\vm\vdisk\python\python-projects\aws-automation>python -m scripts.full_create
+=== FULL STACK CREATE START ===
+Creating VPC...
+VPC: vpc-0945646337dc54f14
+IGW: igw-0a9bbcbfec3c5ca0c
+Subnet: subnet-0d265392a3e1a25e6
+Route Table: rtb-08cf993b11e7aaa5d
+Full VPC created successfully.
+State written to: state/vpc_state.json
+Creating Security Group...
+Security Group: sg-09ab6bdf684487158
+Full SG created successfully.
+State written to: state/sg_state.json
+Creating EC2 instance...
+EC2 Instance: i-057420ab4c0acb727
+State written to: state/ec2_state.json
+=== FULL STACK CREATE COMPLETE ===
+
+(venv) C:\vm\vdisk\python\python-projects\aws-automation>python -m scripts.full_teardown
+=== FULL STACK TEARDOWN START ===
+Tearing down EC2...
+Terminating EC2 instance: i-057420ab4c0acb727
+Instance terminated: i-057420ab4c0acb727
+Removed EC2 state file.
+EC2 teardown complete.
+Tearing down Security Group...
+Starting teardown for Security Group: sg-09ab6bdf684487158
+Removed rule: {'protocol': 'tcp', 'port': 22, 'cidr': '0.0.0.0/0'}
+Removed rule: {'protocol': 'tcp', 'port': 80, 'cidr': '0.0.0.0/0'}
+Deleted Security Group: sg-09ab6bdf684487158
+Removed SG state file.
+SG teardown complete.
+Tearing down VPC...
+Starting teardown for VPC: vpc-0945646337dc54f14
+Processing route table: rtb-08cf993b11e7aaa5d
+Disassociated route table: rtbassoc-01bb974544db701c3
+Deleted route table: rtb-08cf993b11e7aaa5d
+Processing IGW: igw-0a9bbcbfec3c5ca0c
+Detached IGW: igw-0a9bbcbfec3c5ca0c
+Deleted IGW: igw-0a9bbcbfec3c5ca0c
+Deleted subnet: subnet-0d265392a3e1a25e6
+Deleted VPC: vpc-0945646337dc54f14
+Removed VPC state file.
+VPC teardown complete.
+=== FULL STACK TEARDOWN COMPLETE ===
+
+(venv) C:\vm\vdisk\python\python-projects\aws-automation>

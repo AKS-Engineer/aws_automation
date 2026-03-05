@@ -1,0 +1,25 @@
+name: Orchestrator Create
+
+on:
+  workflow_dispatch:
+
+jobs:
+  create:
+    runs-on: ubuntu-latest
+
+    steps:
+    - name: Checkout repository
+      uses: actions/checkout@v4
+
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.11"
+
+    - name: Install dependencies
+      run: pip install -r requirements.txt
+
+    - name: Run full_create (expected to fail without AWS)
+      run: |
+        echo "Running full_create.py"
+        python -m scripts.full_create || echo "Expected failure without AWS"

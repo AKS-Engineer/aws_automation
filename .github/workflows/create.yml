@@ -11,6 +11,12 @@ jobs:
     - name: Checkout repository
       uses: actions/checkout@v4
 
+    - name: Configure AWS credentials
+      uses: aws-actions/configure-aws-credentials@v4
+      with:
+        role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+        aws-region: ${{ secrets.AWS_REGION }}
+
     - name: Set up Python
       uses: actions/setup-python@v5
       with:
@@ -19,7 +25,5 @@ jobs:
     - name: Install dependencies
       run: pip install -r requirements.txt
 
-    - name: Run full_create (expected to fail without AWS)
-      run: |
-        echo "Running full_create.py"
-        python -m scripts.full_create || echo "Expected failure without AWS"
+    - name: Run full_create
+      run: python -m scripts.full_create

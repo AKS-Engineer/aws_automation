@@ -29,5 +29,14 @@ jobs:
     - name: Install dependencies
       run: pip install -r requirements.txt
 
+    - name: Create state directory
+      run: mkdir -p state
+
     - name: Run full_create
       run: python -m scripts.full_create
+
+    - name: Upload state artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: aws-state
+        path: state/

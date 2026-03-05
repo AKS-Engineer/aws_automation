@@ -15,6 +15,12 @@ jobs:
     - name: Checkout repository
       uses: actions/checkout@v4
 
+    - name: Download state artifacts
+      uses: actions/download-artifact@v4
+      with:
+        name: aws-state
+        path: state/
+
     - name: Configure AWS credentials
       uses: aws-actions/configure-aws-credentials@v4
       with:
@@ -31,3 +37,8 @@ jobs:
 
     - name: Run full_teardown
       run: python -m scripts.full_teardown
+
+    - name: Delete state artifact
+      uses: geekyeggo/delete-artifact@v2
+      with:
+        name: aws-state
